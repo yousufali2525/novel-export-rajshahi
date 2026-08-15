@@ -10,7 +10,7 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   address: 'City Center Market, 3rd Floor, Shop 325, Rajshahi, Bangladesh',
   currency: '৳',
   vatNumber: '',
-  logoUrl: '/novel_logo.jpg',
+  logoUrl: '/novel-export-rajshahi/novel_logo.jpg',
   slipFooterNote: 'বিক্রিত পোশাক ৭ দিনের মধ্যে ক্যাশ মেমো সহ পরিবর্তনযোগ্য। কোনো পোশাক ফেরত নেওয়া হয় না। ধন্যবাদ!',
   slipFormat: 'thermal', // thermal (80mm/58mm) or standard A4/A5
   showQrCode: true,

@@ -121,41 +121,92 @@ export const InvoiceSlipModal: React.FC<InvoiceSlipModalProps> = ({
   // High Quality PDF Download (jspdf + html2canvas)
   const handleDownloadPdf = async () => {
     const slipElement = document.getElementById('printable-slip');
-    if (!slipElement) return;
+
+    if (!slipElement) {
+      alert('Payment Slip পাওয়া যায়নি।');
+      return;
+    }
 
     try {
       setIsGeneratingPdf(true);
       setDownloadSuccess(null);
 
+      const images = Array.from(slipElement.querySelectorAll('img'));
+
+      await Promise.all(
+        images.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+              }
+
+              const finish = () => {
+                img.removeEventListener('load', finish);
+                img.removeEventListener('error', finish);
+                resolve();
+              };
+
+              img.addEventListener('load', finish, { once: true });
+              img.addEventListener('error', finish, { once: true });
+              setTimeout(finish, 5000);
+            })
+        )
+      );
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      });
+
       const canvas = await html2canvas(slipElement, {
         scale: 2.5,
         useCORS: true,
+        allowTaint: false,
         backgroundColor: '#ffffff',
         logging: false,
+        imageTimeout: 15000,
+        removeContainer: true,
       });
 
+      if (!canvas.width || !canvas.height) {
+        throw new Error('Payment Slip canvas তৈরি করা যায়নি।');
+      }
+
       const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      
-      const imgWidth = slipStyle === 'thermal' ? 80 : 210; // mm
-      const pageHeight = (canvas.height * imgWidth) / canvas.width;
+      const pdfWidth = slipStyle === 'thermal' ? 80 : 210;
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: slipStyle === 'thermal' ? [imgWidth, pageHeight + 5] : 'a4',
+        format: slipStyle === 'thermal' ? [pdfWidth, pdfHeight + 5] : 'a4',
+        compress: true,
       });
 
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = (canvas.height * pageWidth) / canvas.width;
 
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`CashMemo_${invoice.invoiceNumber}_${invoice.date}.pdf`);
+      pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+
+      const pdfBlob = pdf.output('blob');
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const downloadLink = document.createElement('a');
+      downloadLink.href = blobUrl;
+      downloadLink.download = `CashMemo_${invoice.invoiceNumber}_${invoice.date}.pdf`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
       setDownloadSuccess('PDF ফাইল সফলভাবে ডাউনলোড হয়েছে!');
       setTimeout(() => setDownloadSuccess(null), 3500);
     } catch (error) {
       console.error('PDF Generation failed:', error);
-      alert('PDF তৈরিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন বা মেমো কপি করুন।');
+      alert('PDF তৈরিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -164,23 +215,63 @@ export const InvoiceSlipModal: React.FC<InvoiceSlipModalProps> = ({
   // PNG Image Download for Instant Mobile Gallery / WhatsApp Sharing
   const handleDownloadImage = async () => {
     const slipElement = document.getElementById('printable-slip');
-    if (!slipElement) return;
+
+    if (!slipElement) {
+      alert('Payment Slip পাওয়া যায়নি।');
+      return;
+    }
 
     try {
       setIsGeneratingImage(true);
       setDownloadSuccess(null);
 
+      const images = Array.from(slipElement.querySelectorAll('img'));
+
+      await Promise.all(
+        images.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+              }
+
+              const finish = () => {
+                img.removeEventListener('load', finish);
+                img.removeEventListener('error', finish);
+                resolve();
+              };
+
+              img.addEventListener('load', finish, { once: true });
+              img.addEventListener('error', finish, { once: true });
+              setTimeout(finish, 5000);
+            })
+        )
+      );
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      });
+
       const canvas = await html2canvas(slipElement, {
         scale: 2.5,
         useCORS: true,
+        allowTaint: false,
         backgroundColor: '#ffffff',
         logging: false,
+        imageTimeout: 15000,
+        removeContainer: true,
       });
 
+      const imageData = canvas.toDataURL('image/png');
       const link = document.createElement('a');
       link.download = `CashMemo_${invoice.invoiceNumber}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = imageData;
+      document.body.appendChild(link);
       link.click();
+      link.remove();
 
       setDownloadSuccess('মেমোর ছবি (PNG) সফলভাবে ডাউনলোড হয়েছে!');
       setTimeout(() => setDownloadSuccess(null), 3500);
@@ -322,12 +413,21 @@ ${shopSettings.slipFooterNote}`;
               <div className="flex justify-center mb-2">
                 <div className="w-14 h-14 rounded-full bg-slate-900 border-2 border-amber-400 shadow-xs overflow-hidden flex items-center justify-center">
                   <img
-                    src={shopSettings.logoUrl || '/novel_logo.jpg'}
+                    src={
+                      shopSettings.logoUrl?.startsWith('http')
+                        ? shopSettings.logoUrl
+                        : `${import.meta.env.BASE_URL}novel_logo.jpg`
+                    }
                     alt={shopSettings.shopName}
                     className="w-full h-full object-cover rounded-full"
                     crossOrigin="anonymous"
                     onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
+                      const img = e.currentTarget;
+                      const fallback = `${import.meta.env.BASE_URL}novel_logo.jpg`;
+
+                      if (!img.src.endsWith('/novel_logo.jpg')) {
+                        img.src = fallback;
+                      }
                     }}
                   />
                 </div>

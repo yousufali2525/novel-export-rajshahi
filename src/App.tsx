@@ -37,7 +37,7 @@ export default function App() {
           tagline: '',
           secondaryPhone: '',
           vatNumber: '',
-          logoUrl: '/novel_logo.jpg',
+          logoUrl: '/novel-export-rajshahi/novel_logo.jpg',
           address: 'City Center Market, 3rd Floor, Shop 325, Rajshahi, Bangladesh',
         };
         localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updated));
