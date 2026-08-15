@@ -1,0 +1,6 @@
+{
+  "name": "NOVEL Export Rajshahi - ক্যাশ মেমো ও হিসাব সফটওয়্যার",
+  "description": "NOVEL Export Rajshahi পোশাক ও গার্মেন্টস শোরুমের জন্য ক্যাশ মেমো, দ্রুত বিলিং, বিক্রয় হিসাব ও বাকি খাতা সফটওয়্যার।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
